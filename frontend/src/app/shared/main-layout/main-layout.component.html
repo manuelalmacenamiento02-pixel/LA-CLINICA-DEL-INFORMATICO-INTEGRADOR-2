@@ -1,0 +1,148 @@
+<div class="app-shell">
+  <button
+    class="sidebar-overlay"
+    [class.visible]="menuOpen()"
+    type="button"
+    aria-label="Cerrar menú"
+    (click)="closeMenu()"
+  ></button>
+
+  <aside class="sidebar" [class.mobile-open]="menuOpen()" aria-label="Navegación principal">
+    <a class="sidebar-brand" routerLink="/dashboard" (click)="closeMenu()">
+      <span class="sidebar-logo" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none">
+          <rect x="4" y="5" width="32" height="23" rx="3" stroke="currentColor" stroke-width="2.5" />
+          <path d="M14 35h12M20 28v7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+          <path d="M23.5 12.2a5.4 5.4 0 0 0-6.8 6.8l-4.2 4.2 3.1 3.1 4.2-4.2a5.4 5.4 0 0 0 6.8-6.8l-3.4 3.4-3.1-3.1z" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="sidebar-brand-name">LA CLÍNICA<br />DEL INFORMÁTICO</span>
+    </a>
+
+    <p class="sidebar-section-label">Menú principal</p>
+    <nav class="sidebar-nav">
+      @for (item of primaryNavigation(); track item.path) {
+        <a
+          class="sidebar-link"
+          [routerLink]="item.path"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          (click)="closeMenu()"
+        >
+          <app-icon [name]="item.icon" />
+          <span>{{ item.label }}</span>
+        </a>
+      }
+    </nav>
+
+    @if (hasSettingsNavigation) {
+      <div class="sidebar-bottom">
+        <p class="sidebar-section-label">Sistema</p>
+        <nav class="sidebar-nav">
+          @for (item of settingsNavigation(); track item.path) {
+            <a
+              class="sidebar-link"
+              [routerLink]="item.path"
+              routerLinkActive="active"
+              (click)="closeMenu()"
+            >
+              <app-icon [name]="item.icon" />
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </nav>
+      </div>
+    }
+  </aside>
+
+  <div class="main-column">
+    <header class="topbar">
+      <div class="topbar-leading">
+        <button
+          class="icon-button topbar-mobile-menu"
+          type="button"
+          aria-label="Abrir menú"
+          (click)="menuOpen.set(!menuOpen())"
+        >
+          <app-icon name="menu" />
+        </button>
+        <p class="topbar-title">Panel de gestión</p>
+      </div>
+
+      <div class="topbar-actions">
+        @if (isMonitoringAdmin()) {
+          <div class="notification-menu">
+            <button class="icon-button notification-button" type="button"
+              [attr.aria-label]="'Alertas del sistema: ' + notifications().length"
+              [attr.aria-expanded]="notificationsOpen()"
+              (click)="toggleNotifications()">
+              <app-icon name="bell" />
+              @if (notifications().length > 0) {
+                <span class="notification-count">{{ notifications().length > 9 ? '9+' : notifications().length }}</span>
+              }
+            </button>
+            @if (notificationsOpen()) {
+              <section class="notification-panel" aria-label="Alertas proactivas">
+                <header class="notification-panel-heading">
+                  <div>
+                    <h2>Alertas del sistema</h2>
+                    <p>Revisión automática cada minuto</p>
+                  </div>
+                  <button type="button" class="notification-clear"
+                    [disabled]="notifications().length === 0" (click)="clearNotifications()">
+                    Limpiar
+                  </button>
+                </header>
+                @if (notifications().length > 0) {
+                  <ul class="notification-list">
+                    @for (alert of notifications(); track alert.id) {
+                      <li class="notification-item"
+                        [class.error]="alert.severity === 'error'"
+                        [class.success]="alert.severity === 'success'">
+                        <span class="notification-indicator" aria-hidden="true"></span>
+                        <div>
+                          <strong>{{ alert.title }}</strong>
+                          <p>{{ alert.message }}</p>
+                          <time>{{ formatAlertTime(alert.createdAt) }}</time>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="notification-empty">No hay incidencias nuevas.</p>
+                }
+                <footer class="notification-panel-footer">
+                  Los avisos requieren que esta aplicación esté abierta y con sesión de administrador.
+                </footer>
+              </section>
+            }
+          </div>
+        }
+        <div class="profile-summary">
+          <span class="profile-avatar">{{ profileInitials() }}</span>
+          <span class="profile-copy">
+            <span class="profile-name">{{ profileName() }}</span>
+            <span class="profile-role">{{ profileRole() }}</span>
+          </span>
+        </div>
+        <button class="logout-button" type="button" aria-label="Cerrar sesión" (click)="signOut()">
+          <app-icon name="logout" />
+          <span class="logout-label">Cerrar sesión</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="page-content">
+      @if (serverError()) {
+        <div class="users-feedback error dismissible-feedback" role="alert">
+          <span>
+            {{ serverError() }}
+            @if (!currentUser()) { <a routerLink="/login">Iniciar sesión</a> }
+          </span>
+          <button class="feedback-dismiss-button" type="button" (click)="dismissServerError()">Cerrar</button>
+        </div>
+      }
+      <router-outlet />
+    </main>
+  </div>
+</div>
